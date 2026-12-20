@@ -1,0 +1,33 @@
+name: Publish v2.0
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-v2-0.yml']
+
+permissions: {}
+
+jobs:
+  publish:
+    if: github.repository == 'mgalazka84/online-matching-growing-trees' && github.event.before == '8e81418af5077ac88457620c8160ae7826510f2c' && !github.event.deleted
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    steps:
+      - name: Publish the verified v2.0 commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_NOTES: |
+            This release contains the numerical code and data for *Online matching in growing random trees: how attachment shapes optimal decisions* by Marek Gałązka and Hanna Wdowicka.
+
+            - Reproduce the 56 exact small-tree comparisons with `revision_checks.py`.
+            - Regenerate Table 3 for the limiting optimal PORT density with two boundary choices and a tolerance check.
+            - Reproduce the finite-horizon values and figures with `reproduce.py` and check them with `audit.py --full`.
+
+            See the [versioned README](https://github.com/mgalazka84/online-matching-growing-trees/tree/8e81418af5077ac88457620c8160ae7826510f2c#readme) for setup, commands and numerical precision.
+        run: |
+          gh release create v2.0 \
+            --repo mgalazka84/online-matching-growing-trees \
+            --target 8e81418af5077ac88457620c8160ae7826510f2c \
+            --title "v2.0 — Online matching in growing random trees" \
+            --notes "$RELEASE_NOTES"
