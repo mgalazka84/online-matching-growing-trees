@@ -1,26 +1,59 @@
-# Reproducible numerical calculations
+# Online matching in growing random trees
 
-Supplement to **Online matching in growing random trees: how attachment shapes optimal decisions**, by Marek Gałązka and Hanna Wdowicka.
+Numerical code and data · **v2.0** · Marek Gałązka and Hanna Wdowicka
 
-Repository: https://github.com/mgalazka84/online-matching-growing-trees
+This repository accompanies *Online matching in growing random trees: how attachment shapes optimal decisions*. The revision adds exact checks for parent-label and degree-based models and a numerical evaluation of the limiting optimal matching density in a plane-oriented recursive tree (PORT).
 
-The manuscript specifies the exact Git commit used as its reproducibility snapshot.
+## Reproduce the results
 
-## Requirements and use
-
-The supplied run uses Python 3.12 with `numpy`, `matplotlib`, and `mpmath`.
-The pinned dependency versions require Python 3.11 or newer.
-Install the recorded dependency versions for reproduction:
+Use a fresh copy of the repository and a Python environment with the packages listed in [requirements.txt](requirements.txt). The reference calculations used Python 3.12.16 on Linux. Run these commands in the repository root with Python assertions enabled.
 
 ```sh
 python -m pip install -r requirements.txt
 python reproduce.py
+python audit.py --full
+python revision_checks.py
 ```
 
-The default run evaluates all eight manuscript horizons, from 100 through 80000; generates
-the threshold figure at N = 10000 and a policy-comparison figure; independently checks tiny horizons by
-exact enumeration; and evaluates the three-phase policy integral at two
-working precisions. To reproduce every supplied table row, run:
+All inputs are included. The scripts use deterministic calculations. They overwrite their output files, so keep a separate copy of the published files for comparison. The audit reads the finite-horizon results from the preceding step. Floating-point results may vary in the last digits across platforms.
+
+To reproduce only Table 3 and the small examples, run `python revision_checks.py` after installing the dependencies. For the finite-horizon study, `python reproduce.py` generates the two figures, all eight rows of Table 2, the threshold sequence at N = 10,000 and the integral for the three-phase policy.
+
+## Index of results
+
+| Manuscript location | Method and outputs |
+| --- | --- |
+| Sections 4 and 6.1 | `revision_exact.csv` compares exact optima with the corresponding Bellman recursions, alongside Greedy and the gain. |
+| Section 5 | `deferral_exact_checks.csv` compares rational forward and backward expectations. `numerical_verification.json` includes the 60- and 80-digit quadratures. |
+| Section 6 | `age_bias_checks.csv` contains finite-horizon expectations for the two age kernels. |
+| Table 2 and Figure 1 | `finite_horizon_density.csv` and `policy_comparison.pdf` report the three online policies for eight horizons from 100 to 80,000. The offline line is a limiting benchmark. |
+| Figure 2 | `thresholds_N10000.csv`, `threshold_first_admission.csv` and `pa_threshold.pdf` give the threshold sequence and the first ten admission times. |
+| Table 3 | `revision_ode.csv` records truncation levels, boundary values, integration settings, computed values and analytic tail bounds. |
+| Additional checks | `small_horizon_exact.csv` covers the original PORT tests. `audit_results.json` records the independent audit. |
+
+Both figures are supplied in PDF, EPS and PNG.
+
+## Exact small instances
+
+`revision_checks.py` uses exact fractions for all N from 1 through 7. It enumerates labeled states and feasible actions independently of the coefficient recursion. The eight settings are uniform, recent-label bias (`young`, Model N), age-proportional bias (`old`, Model O), ordinary degree and rooted α = 0, 1/2, 1, 2. Uniform attachment is included through both recursions as a consistency check. All 56 comparisons agree. For ordinary degree, the deterministic first edge is offered once and later parents are sampled proportionally to their ordinary degrees. For rooted affine attachment, a vertex with k − 1 children has weight 1 + α(k − 1). In Model O at N = 4 the gain is 2/9. Under ordinary degree the first strict gain is 1/120 at N = 7.
+
+## Limiting PORT density and Table 3
+
+The script `revision_checks.py` integrates the first L equations of Theorem 4.4 and the discounted first coordinate to T = 24. It uses DOP853 with relative tolerance 1e-11 and absolute tolerance 1e-13 at L = 200, 1,000 and 4,000. For each level the omitted coordinate is held at either zero or one. Table 3 uses these first six rows. The last two rows repeat L = 4,000 with both tolerances divided by five.
+
+| L | Boundary 0 | Boundary 1 | Upper bound on class truncation error |
+| ---: | ---: | ---: | ---: |
+| 200 | 0.256919009 | 0.256931605 | 4.93 × 10⁻⁵ |
+| 1,000 | 0.256930229 | 0.256930737 | 2.00 × 10⁻⁶ |
+| 4,000 | 0.256930699 | 0.256930731 | 1.25 × 10⁻⁷ |
+
+The analytic bounds 2/((L + 1)(L + 2)) and exp(−T) cover the class and time tails, respectively. They exclude roundoff and numerical integration error. The two boundary choices test sensitivity and need not bracket the limit. The estimate 0.2569307 is numerical. Theorem 4.4 proves existence of the limit.
+
+For a quick check, `python revision_checks.py --quick` repeats all 56 exact tests and only uses L = 100 for the differential equations. It writes `quick_ode.csv` and leaves `revision_ode.csv` intact.
+
+## Finite-horizon calculations
+
+The default horizons can also be given explicitly.
 
 ```sh
 python reproduce.py --horizons 100 500 1000 5000 10000 20000 40000 80000
@@ -30,9 +63,9 @@ Choose a different figure horizon with `--threshold-horizon N`, or a different
 output directory with `--output-dir PATH`. Output files in that directory are
 overwritten. Choosing a custom horizon list replaces the density table with that selection. No random sampling is used. Phase boundaries use exact integer floors, computed from rational parameters.
 
-## Model and indices
+### PORT model and indices
 
-The initial state is one unmatched root with attachment weight 1. Each new
+PORT starts with one unmatched root with attachment weight 1. Each new
 vertex has weight 1 and chooses its parent with probability proportional to
 the parent's current weight. The parent's weight then increases by 1. Thus
 the weight of a vertex is 1 plus its number of children, and the total weight
@@ -70,7 +103,7 @@ its number of arithmetic operations is O(N²). NumPy evaluates each row using
 vectorized operations. This is arithmetic complexity, not a bound on the
 bit complexity of exact rational evaluation.
 
-## Independent checks and numerical accuracy
+### Independent checks and numerical accuracy
 
 For N = 1,...,6, `exhaustive_value` enumerates the labeled vertex weights,
 matched-vertex mask, parent choices, and legal accept/reject actions. It
@@ -98,11 +131,9 @@ values must agree within 10^(-45). This stability check is numerical and
 does not replace the manuscript's analytic strict-improvement proof. The
 stored result is approximately 0.2553816838760049420547.
 
-No limit theorem for the optimal finite-horizon density or threshold profile
-is inferred from these computations. In particular the apparent optimum
-near 0.25693 is not plotted as a proved limit.
+Theorem 4.4 establishes convergence of the optimal density, and Corollary 4.5 describes the switching times. The finite-horizon plots show the values computed for each horizon.
 
-## Three-phase policy comparison
+### Three-phase policy comparison
 
 `deferred_value` evaluates DG(3/20,9/20) at the same finite horizons as the
 optimum. It replaces the maximum in the affine backward recurrence with
@@ -126,29 +157,6 @@ not the finite-horizon offline expectation and is not an error bound.
 The lower panel enlarges the three online curves. The plot does not add an
 extrapolated optimal limit. Connecting lines guide the eye between computed
 horizons. PDF and EPS are vector output; PNG previews use 300 dpi.
-
-## Supplied outputs
-
-- `finite_horizon_density.csv`: optimal, greedy and three-phase deferral expectations and densities.
-- `thresholds_N10000.csv`: all n = 1,...,9999 and their integer thresholds.
-- `threshold_first_admission.csv`: first n at which K_n admits each weight
-  k = 1,...,10, with n/N.
-- `small_horizon_exact.csv`: exact optimum and greedy checks for N = 1,...,6.
-- `deferral_exact_checks.csv`: independent rational forward/backward checks.
-- `numerical_verification.json`: quadrature values, conventions and versions.
-- `pa_threshold.pdf` and `pa_threshold.eps`: vector figure for the manuscript.
-- `pa_threshold.png`: a raster preview of the same figure.
-- `policy_comparison.pdf`, `.eps`, `.png`: comparison of the three online policies.
-- `requirements.txt`: dependency versions used for this supplied run.
-
-Suggested figure caption:
-
-> The optimal weight threshold for standard preferential attachment at
-> horizon N = 10000, restricted to its first ten accepted weight levels.
-> At time n, before arrival n + 1, a feasible edge is accepted if and only
-> if its parent's current attachment weight is at most K_n. The curve is
-> obtained by floating-point evaluation of the exact backward recurrence;
-> it does not assert convergence to a limiting threshold profile.
 
 ## Extended audit
 
@@ -176,3 +184,7 @@ from the high-precision numerical estimate 0.255381683876... .
 The age-bias CSV gives deterministic marginal-probability calculations through
 N = 20000. These finite values approach the proved limits; they do not prove
 convergence by themselves. No formal proof assistant is used.
+
+## Citation
+
+Marek Gałązka and Hanna Wdowicka (2026). *Online matching in growing random trees: Numerical code and data*, version 2.0. GitHub. See [CITATION.cff](CITATION.cff) for citation metadata.

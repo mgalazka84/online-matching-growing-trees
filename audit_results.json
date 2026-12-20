@@ -252,7 +252,7 @@
   "precision_note": "Float64 computations are not interval certificates; longdouble may equal float64 on some platforms.",
   "versions": {
     "numpy": "2.3.5",
-    "mpmath": "1.4.1",
+    "mpmath": "1.3.0",
     "longdouble_mantissa_bits": 63
   }
 }

@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "Please cite this version when using the code or numerical results."
+type: software
+title: "Online matching in growing random trees: Numerical code and data"
+authors:
+  - family-names: "Gałązka"
+    given-names: "Marek"
+  - family-names: "Wdowicka"
+    given-names: "Hanna"
+version: "2.0"
+date-released: "2026-12-20"
+repository-code: "https://github.com/mgalazka84/online-matching-growing-trees"
